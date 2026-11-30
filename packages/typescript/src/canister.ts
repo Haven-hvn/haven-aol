@@ -30,8 +30,11 @@ type RawBatchGateResult = { ok: RawBatchGateResultOk } | { err: unknown };
 
 interface HavenAolCanisterActor {
   requestDecryptionKey: ActorMethod<[GateRequest], RawGateResult>;
+  requestDecryptionKeyV3: ActorMethod<[unknown], RawGateResult>;
   batchRequestDecryptionKey: ActorMethod<[unknown], RawBatchGateResult>;
+  batchRequestDecryptionKeyV3: ActorMethod<[unknown], RawBatchGateResult>;
   getVetKDPublicKey: ActorMethod<[], Uint8Array | number[]>;
+  getCurrentEpoch: ActorMethod<[], bigint | number>;
   // Protocol v4: market-cap-gated drip verification key (distinct VetKD
   // context "accessol_v4" ⇒ distinct master public key from v1).
   getVetKDPublicKeyV4: ActorMethod<[], Uint8Array | number[]>;
@@ -52,6 +55,33 @@ const GateRequestType = IDL.Record({
   tokenAddress: IDL.Text,
   threshold: IDL.Nat,
   cid: IDL.Text,
+  evmAddress: IDL.Text,
+  transportPublicKey: IDL.Vec(IDL.Nat8),
+  nonce: IDL.Nat,
+  signature: IDL.Vec(IDL.Nat8),
+  eip712ChainId: IDL.Nat,
+  eip712VerifyingContract: IDL.Text,
+});
+
+const GateRequestV3Type = IDL.Record({
+  chain: ChainVariant,
+  tokenAddress: IDL.Text,
+  threshold: IDL.Nat,
+  epoch: IDL.Nat,
+  evmAddress: IDL.Text,
+  transportPublicKey: IDL.Vec(IDL.Nat8),
+  nonce: IDL.Nat,
+  signature: IDL.Vec(IDL.Nat8),
+  eip712ChainId: IDL.Nat,
+  eip712VerifyingContract: IDL.Text,
+});
+
+const BatchGateRequestV3Type = IDL.Record({
+  chain: ChainVariant,
+  tokenAddress: IDL.Text,
+  threshold: IDL.Nat,
+  epoch: IDL.Nat,
+  cids: IDL.Vec(IDL.Text),
   evmAddress: IDL.Text,
   transportPublicKey: IDL.Vec(IDL.Nat8),
   nonce: IDL.Nat,
@@ -107,8 +137,11 @@ const BatchGateResultVariant = IDL.Variant({
 const idlFactory = () =>
   IDL.Service({
     requestDecryptionKey: IDL.Func([GateRequestType], [GateResultVariant], []),
+    requestDecryptionKeyV3: IDL.Func([GateRequestV3Type], [GateResultVariant], []),
     batchRequestDecryptionKey: IDL.Func([BatchGateRequestType], [BatchGateResultVariant], []),
+    batchRequestDecryptionKeyV3: IDL.Func([BatchGateRequestV3Type], [BatchGateResultVariant], []),
     getVetKDPublicKey: IDL.Func([], [IDL.Vec(IDL.Nat8)], ["query"]),
+    getCurrentEpoch: IDL.Func([], [IDL.Nat], ["query"]),
     // Protocol v4 (market-cap-gated drip).
     getVetKDPublicKeyV4: IDL.Func([], [IDL.Vec(IDL.Nat8)], ["query"]),
     getAttestationPublicKey: IDL.Func([], [IDL.Vec(IDL.Nat8)], ["query"]),
@@ -200,6 +233,111 @@ export async function requestDecryptionKey(
     };
   }
   return { err: raw.err } as GateResult;
+}
+
+/**
+ * Call the canister's requestDecryptionKeyV3 endpoint (corpus-scoped, epoch-bound).
+ */
+export async function requestDecryptionKeyV3(
+  agent: HttpAgent,
+  canisterId: string,
+  request: {
+    chain: Chain;
+    tokenAddress: string;
+    threshold: bigint;
+    epoch: bigint;
+    evmAddress: string;
+    transportPublicKey: Uint8Array;
+    nonce: bigint;
+    signature: Uint8Array;
+    eip712ChainId: bigint;
+    eip712VerifyingContract: string;
+  },
+): Promise<GateResult> {
+  const actor = getOrCreateActor(agent, canisterId);
+  const raw = await actor.requestDecryptionKeyV3({
+    chain: buildChainVariant(request.chain),
+    tokenAddress: request.tokenAddress,
+    threshold: request.threshold,
+    epoch: request.epoch,
+    evmAddress: request.evmAddress,
+    transportPublicKey: request.transportPublicKey,
+    nonce: request.nonce,
+    signature: request.signature,
+    eip712ChainId: request.eip712ChainId,
+    eip712VerifyingContract: request.eip712VerifyingContract,
+  });
+
+  if ("ok" in raw) {
+    return {
+      ok: {
+        encryptedKey: new Uint8Array(raw.ok.encrypted_key),
+        verificationKey: new Uint8Array(raw.ok.verification_key),
+      },
+    };
+  }
+  return { err: raw.err } as GateResult;
+}
+
+/**
+ * Call the canister's batchRequestDecryptionKeyV3 endpoint.
+ */
+export async function batchRequestDecryptionKeyV3(
+  agent: HttpAgent,
+  canisterId: string,
+  request: {
+    chain: Chain;
+    tokenAddress: string;
+    threshold: bigint;
+    epoch: bigint;
+    cids: string[];
+    evmAddress: string;
+    transportPublicKey: Uint8Array;
+    nonce: bigint;
+    signature: Uint8Array;
+    eip712ChainId: bigint;
+    eip712VerifyingContract: string;
+  },
+): Promise<BatchGateResult> {
+  const actor = getOrCreateActor(agent, canisterId);
+  const raw = await actor.batchRequestDecryptionKeyV3({
+    chain: buildChainVariant(request.chain),
+    tokenAddress: request.tokenAddress,
+    threshold: request.threshold,
+    epoch: request.epoch,
+    cids: request.cids,
+    evmAddress: request.evmAddress,
+    transportPublicKey: request.transportPublicKey,
+    nonce: request.nonce,
+    signature: request.signature,
+    eip712ChainId: request.eip712ChainId,
+    eip712VerifyingContract: request.eip712VerifyingContract,
+  });
+
+  if ("ok" in raw) {
+    return {
+      ok: {
+        keys: raw.ok.keys.map((entry) => ({
+          cid: entry.cid,
+          encryptedKey: new Uint8Array(entry.encrypted_key),
+        })),
+        verificationKey: new Uint8Array(raw.ok.verification_key),
+      },
+    };
+  }
+  return { err: raw.err } as BatchGateResult;
+}
+
+/**
+ * Call the canister's getCurrentEpoch endpoint (query).
+ */
+export async function getCurrentEpoch(
+  agent: HttpAgent,
+  canisterId: string,
+): Promise<bigint> {
+  const actor = getOrCreateActor(agent, canisterId);
+  const result = await actor.getCurrentEpoch();
+  return typeof result === "bigint" ? result : BigInt(result);
 }
 
 /**
