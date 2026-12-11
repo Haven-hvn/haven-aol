@@ -9,8 +9,12 @@ import os
 import re
 from typing import Optional
 
-import haven_aol_vetkeys
-from icp_principal import Principal
+try:
+    import haven_aol_vetkeys
+except ImportError:
+    haven_aol_vetkeys = None
+
+_VETKEYS_AVAILABLE = haven_aol_vetkeys is not None
 
 # Valid chain variant names (must match Candid Chain type exactly)
 VALID_CHAINS = frozenset({
@@ -89,6 +93,15 @@ def encrypt_file(
     return ciphertext, aes_key, iv
 
 
+def _require_vetkeys() -> None:
+    if not _VETKEYS_AVAILABLE:
+        raise ImportError(
+            "haven_aol_vetkeys native extension not installed. "
+            "Build/install it from packages/python/rust_ext to use "
+            "VetKD derivation and IBE encryption."
+        )
+
+
 def derive_verification_key(
     canister_id: bytes | str,
     context: bytes = DEFAULT_CONTEXT,
@@ -108,6 +121,8 @@ def derive_verification_key(
     Returns:
         Serialized DerivedPublicKey bytes (96 bytes, compressed G2 point).
     """
+    _require_vetkeys()
+
     if verification_key_bytes is not None:
         # Validate and return — useful for local dev mode
         return haven_aol_vetkeys.deserialize_derived_public_key(verification_key_bytes)
@@ -133,6 +148,8 @@ def ibe_encrypt_aes_key(
     Returns:
         Serialized IbeCiphertext bytes.
     """
+    _require_vetkeys()
+
     return haven_aol_vetkeys.ibe_encrypt(derived_public_key, derivation_input, aes_key)
 
 
@@ -192,4 +209,12 @@ def _principal_text_to_bytes(text: str) -> bytes:
     Uses ``Principal.from_str`` from the ``icp-py-core`` distribution on PyPI
     (``icp_principal``), matching the IC interface spec checksum and base32 rules.
     """
+    try:
+        from icp_principal import Principal
+    except ImportError as exc:
+        raise ImportError(
+            "icp_principal (icp-py-core) not installed. "
+            "Install it with: pip install icp-py-core"
+        ) from exc
+
     return Principal.from_str(text).bytes

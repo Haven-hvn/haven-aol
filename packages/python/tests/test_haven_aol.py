@@ -6,19 +6,13 @@ import json
 import haven_aol
 import pytest
 
-if haven_aol._V1_AVAILABLE:
-    from haven_aol import (
-        compute_derivation_input,
-        encrypt_file,
-        derive_verification_key,
-        ibe_encrypt_aes_key,
-        build_gate_metadata,
-        serialize_gate_metadata,
-    )
-
-pytestmark = pytest.mark.skipif(
-    not haven_aol._V1_AVAILABLE,
-    reason="haven_aol_vetkeys native extension not installed",
+from haven_aol import (
+    compute_derivation_input,
+    encrypt_file,
+    derive_verification_key,
+    ibe_encrypt_aes_key,
+    build_gate_metadata,
+    serialize_gate_metadata,
 )
 
 
@@ -116,6 +110,10 @@ class TestEncryptFile:
 # ── VetKD verification key derivation tests ──
 
 
+@pytest.mark.skipif(
+    not haven_aol._V1_AVAILABLE,
+    reason="haven_aol_vetkeys native extension not installed",
+)
 class TestDeriveVerificationKey:
     """Test offline VetKD public key derivation."""
 
@@ -173,6 +171,10 @@ class TestDeriveVerificationKey:
 # ── IBE encryption tests ──
 
 
+@pytest.mark.skipif(
+    not haven_aol._V1_AVAILABLE,
+    reason="haven_aol_vetkeys native extension not installed",
+)
 class TestIbeEncrypt:
     """Test IBE encryption of AES keys."""
 
