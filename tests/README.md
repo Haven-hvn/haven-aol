@@ -16,7 +16,7 @@
 
 ### Cross-stack derivation parity
 
-All three implementations (Motoko canister, Python SDK, TypeScript SDK) must produce byte-identical derivation inputs. The shared fixture [`tests/fixtures/derivation-v3-vectors.json`](fixtures/derivation-v3-vectors.json) pins 5 positive vectors that every implementation must match.
+All three implementations (Motoko canister, Python SDK, TypeScript SDK) must produce byte-identical derivation inputs. The shared fixture [`tests/fixtures/derivation-v3-vectors.json`](fixtures/derivation-v3-vectors.json) pins 5 vectors total (3 positive) that every implementation must match.
 
 ### Python v3 test suite
 
