@@ -2,6 +2,7 @@
 """Measure mainnet attestHolding cycle cost and print canister receipt JSON.
 
 Run from repo root (WSL):
+  .venv-probe/bin/pip install --require-hashes -r tests/mainnet-probe-requirements.txt
   .venv-probe/bin/python tests/mainnet_attest_cost_probe.py
 """
 

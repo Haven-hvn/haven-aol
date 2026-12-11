@@ -3,7 +3,7 @@
 Reproduces the haven-cli / icp-py-core path against 3gzy3-kaaaa-aaaan-q6y6q-cai.
 Run from repo root in WSL:
 
-  pip install icp-py-core eth-account pytest
+  pip install --require-hashes -r tests/mainnet-probe-requirements.txt
   pytest tests/mainnet_attest_probe.py -v -s
 
 Expectation for an ephemeral wallet with threshold=1 on USDC:

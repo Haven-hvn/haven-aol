@@ -127,7 +127,7 @@ The test documents what would be needed and runs the portions that can be valida
 ICP_MAINNET_IDENTITY=mainnet-validation-20260506 bash tests/mainnet-smoke.sh
 
 # Attest + gate IC0406 regression (Python / icp-py-core)
-python3 -m venv .venv-probe && .venv-probe/bin/pip install icp-py-core eth-account pytest
+python3 -m venv .venv-probe && .venv-probe/bin/pip install --require-hashes -r tests/mainnet-probe-requirements.txt
 .venv-probe/bin/python -m pytest tests/mainnet_attest_probe.py -v
 ```
 
