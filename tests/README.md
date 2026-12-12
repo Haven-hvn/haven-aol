@@ -50,7 +50,7 @@ Twin of the Python v3 test suite. Covers:
 
 Run:
 ```bash
-cd packages/typescript && npm install && npm run build && npm test
+cd packages/typescript && npm ci && npm run build && npm test
 ```
 
 ---
@@ -62,7 +62,7 @@ cd packages/typescript && npm install && npm run build && npm test
 Install native VetKD bindings and the Python SDK from the repo root first:
 
 ```bash
-pip install maturin
+pip install maturin==1.16.0
 pip install -e packages/python/rust_ext
 pip install -e "packages/python[dev]"
 ```
@@ -78,12 +78,12 @@ cd tests
 
 ```bash
 # Prerequisites
-pip install maturin
+pip install maturin==1.16.0
 pip install -e packages/python/rust_ext
 pip install -e "packages/python[dev]"
 icp network start -d
 icp deploy -e local
-cd packages/typescript && npm install && npm run build && cd ../..
+cd packages/typescript && npm ci && npm run build && cd ../..
 
 # Run
 cd tests
@@ -101,7 +101,7 @@ pip install -e "packages/python[dev]"
 python -m pytest packages/python/tests/test_haven_aol_v3.py -v
 
 # TypeScript
-cd packages/typescript && npm install && npm run build && npm test
+cd packages/typescript && npm ci && npm run build && npm test
 ```
 
 ---

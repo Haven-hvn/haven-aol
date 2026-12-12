@@ -10,14 +10,14 @@ changes the EIP-712 surface: `oracleAddress` is not a signed field
 ## 0. Conventions this plan follows
 
 - Controller-gated admin surface uses the existing pattern:
-  `Principal.isController(msg.caller)` + `Runtime.trap` (`main.mo:2762`,
-  `:2794`).
+  `Principal.isController(msg.caller)` + `Runtime.trap` (`main.mo:378`,
+  `:379`).
 - Caches are heap `Map`s with janitor eviction, not `stable` state
-  (`marketCapCache` at `:329`, janitor at `:2789-2812`). The Bond config
+  (`marketCapCache` at `:450`, janitor at `:2998-3023`). The Bond config
   table below follows the same pattern — accept re-set-after-upgrade, and
   say so in the setter's doc comment.
-- All EVM reads funnel through `ethCallRaw` + `abiWordAt` (`:1657-1708`,
-  `:1638-1652`).
+- All EVM reads funnel through `ethCallRaw` + `abiWordAt` (`:1804`,
+  `:1785`).
 
 ## 1. `src/backend/main.mo` — config table
 
